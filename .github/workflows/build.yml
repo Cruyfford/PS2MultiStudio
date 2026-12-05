@@ -46,3 +46,31 @@ jobs:
         with:
           name: PS2MultiStudio-Windows
           path: dist/PS2MultiStudio.exe
+
+  release:
+    name: Publish release (latest)
+    needs: [launcher, windows]
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+      - name: Collect files
+        run: |
+          mkdir -p rel
+          cp out/CRLAUNCH/CRLAUNCH.ELF rel/
+          cp out/PS2MultiStudio-Windows/PS2MultiStudio.exe rel/
+          ls -la rel
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: PS2 Multi-Game Studio (latest build)
+          prerelease: false
+          make_latest: true
+          files: rel/*
+          body: |
+            PS2MultiStudio.exe — البرنامج لويندوز (المشغل بداخله)
+            CRLAUNCH.ELF — مشغل كروفورد للـPS2
