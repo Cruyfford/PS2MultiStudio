@@ -1,0 +1,48 @@
+name: Build PS2 Multi-Game Studio
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  launcher:
+    name: Build CRLAUNCH.ELF (PS2)
+    runs-on: ubuntu-latest
+    container: ps2dev/ps2dev:latest
+    steps:
+      - name: Tools
+        run: apk add --no-cache make bash git
+      - uses: actions/checkout@v4
+      - name: Compile launcher
+        run: |
+          export PS2DEV=/usr/local/ps2dev
+          export PS2SDK=$PS2DEV/ps2sdk
+          export GSKIT=$PS2DEV/gsKit
+          export PATH=$PATH:$PS2DEV/bin:$PS2DEV/ee/bin:$PS2SDK/bin
+          cd crlauncher
+          make
+          ls -la CRLAUNCH.ELF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CRLAUNCH
+          path: crlauncher/CRLAUNCH.ELF
+
+  windows:
+    name: Build Windows EXE
+    needs: launcher
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: CRLAUNCH
+          path: ps2multi/assets/launcher
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pyinstaller
+      - run: pyinstaller --noconfirm --onefile --windowed --name PS2MultiStudio --add-data "ps2multi/assets;ps2multi/assets" main.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PS2MultiStudio-Windows
+          path: dist/PS2MultiStudio.exe
